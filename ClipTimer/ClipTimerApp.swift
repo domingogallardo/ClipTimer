@@ -157,10 +157,6 @@ struct ClipTimerApp: App {
                     store.restartLastPausedTask(trigger: "Timer menu or Cmd-R")
                 }
                 .keyboardShortcut("r")
-                Button("Finish active task") {
-                    store.finishActiveTask()
-                }
-                .keyboardShortcut("f")
             }
             
 

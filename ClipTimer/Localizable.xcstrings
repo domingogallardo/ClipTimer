@@ -113,22 +113,6 @@
         }
       }
     },
-    "⌘F": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌘F"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌘F"
-          }
-        }
-      }
-    },
     "⌘P": {
       "localizations": {
         "es": {
@@ -226,18 +210,18 @@
         }
       }
     },
-    "Click the power icon next to a task to start timing it. Only one task runs at a time. Press ⌘P to pause, ⌘R to restart the last paused task, ⌘F to finish.": {
+    "Click the power icon next to a task to start timing it. Only one task runs at a time. Press ⌘P to pause and ⌘R to restart the last paused task.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic en el icono de encendido junto a una tarea para comenzar a cronometrarla. Solo una tarea se ejecuta a la vez. Presiona ⌘P para pausar, ⌘R para reiniciar la última tarea pausada, ⌘F para terminar."
+            "value": "Haz clic en el icono de encendido junto a una tarea para comenzar a cronometrarla. Solo una tarea se ejecuta a la vez. Presiona ⌘P para pausar y ⌘R para reiniciar la última tarea pausada."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "点击任务旁的电源图标开始计时。一次只能运行一个任务。按 ⌘P 暂停，按 ⌘R 重新开始上次暂停的任务，按 ⌘F 完成。"
+            "value": "点击任务旁的电源图标开始计时。一次只能运行一个任务。按 ⌘P 暂停，按 ⌘R 重新开始上次暂停的任务。"
           }
         }
       }
@@ -446,54 +430,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "导出你的工作"
-          }
-        }
-      }
-    },
-    "Finish": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完成"
-          }
-        }
-      }
-    },
-    "Finish active task": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminar tarea activa"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完成活动任务"
-          }
-        }
-      }
-    },
-    "Finish completed tasks": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminar tareas completadas"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "结束已完成的任务"
           }
         }
       }
@@ -709,22 +645,6 @@
         }
       }
     },
-    "Restart": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reiniciar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新开始"
-          }
-        }
-      }
-    },
     "Restart last paused task": {
       "localizations": {
         "es": {
@@ -769,22 +689,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "右键单击任务并选择“删除”（或按 ⌘Z / ⇧⌘Z 撤销/重做）。你随时可以粘贴新的列表以替换所有任务。"
-          }
-        }
-      }
-    },
-    "Right-click a task and choose `Finish` to mark it as completed. Finished tasks show a strikethrough and won't start unless you `Restart` them from the context menu.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz clic con el botón derecho en una tarea y elige `Terminar` para marcarla como completada.\nLas tareas finalizadas muestran un tachado y no se iniciarán a menos que pulses `Reiniciar` desde el menú contextual."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右键单击任务并选择“完成”以将其标记为已完成。已完成的任务会显示删除线，除非从上下文菜单中选择“重新开始”，否则不会启动。"
           }
         }
       }

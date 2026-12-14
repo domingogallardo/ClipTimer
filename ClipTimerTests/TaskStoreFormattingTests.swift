@@ -94,61 +94,6 @@ final class TaskStoreFormattingTests: XCTestCase {
         ], in: summaryText)
     }
 
-    func testCompletedTasksAreStrikethrough() {
-        clearTasks()
-
-        taskStore.tasks = [
-            Task(name: "Done Task", elapsed: 30, isCompleted: true),
-            Task(name: "Open Task", elapsed: 45)
-        ]
-
-        let summaryText = taskStore.summaryText
-        assertTasksInSummary([
-            "~~Done Task~~: 0:00:30",
-            "Open Task: 0:00:45"
-        ], in: summaryText)
-    }
-
-    func testFinishingTaskDoesNotChangeOrder() {
-        clearTasks()
-
-        taskStore.tasks = [
-            Task(name: "First", elapsed: 0),
-            Task(name: "Second", elapsed: 0),
-            Task(name: "Third", elapsed: 0)
-        ]
-
-        let firstTask = taskStore.tasks[0]
-        taskStore.finish(firstTask)
-
-        XCTAssertEqual(taskStore.tasks.map { $0.name }, ["First", "Second", "Third"])
-        XCTAssertTrue(taskStore.tasks.first?.isCompleted ?? false)
-    }
-
-    func testReplaceTasksTogglesCompletionState() {
-        clearTasks()
-
-        taskStore.tasks = [Task(name: "Sample", elapsed: 0, isCompleted: true)]
-
-        taskStore.replaceTasks(from: "Sample: 0:00:00")
-        XCTAssertFalse(taskStore.tasks[0].isCompleted)
-
-        taskStore.replaceTasks(from: "~~Sample~~: 0:00:00")
-        XCTAssertTrue(taskStore.tasks[0].isCompleted)
-    }
-
-    func testRestartTaskClearsCompletionAndActivates() {
-        clearTasks()
-
-        taskStore.tasks = [Task(name: "Task", elapsed: 0, isCompleted: true)]
-        let task = taskStore.tasks[0]
-
-        taskStore.restart(task)
-
-        XCTAssertFalse(taskStore.tasks[0].isCompleted)
-        XCTAssertEqual(taskStore.activeTaskID, task.id)
-    }
-    
     func testTaskFormattingPreservesSymbolsInTaskNames() {
         clearTasks()
         
@@ -349,11 +294,10 @@ final class TaskStoreFormattingTests: XCTestCase {
         XCTAssertEqual(task?.elapsed, 3600)
     }
 
-    func testParseTaskLineWithExpressionAndCompletion() {
+    func testParseTaskLinePreservesTildesInTaskName() {
         let task = taskStore.parseTaskLine("~~Review~~: 1:00:00 - 0:15:00")
-        XCTAssertEqual(task?.name, "Review")
+        XCTAssertEqual(task?.name, "~~Review~~")
         XCTAssertEqual(task?.elapsed, 2700)
-        XCTAssertTrue(task?.isCompleted ?? false)
     }
 
     func testParseTaskLineWithInvalidExpressionFallsBackToName() {

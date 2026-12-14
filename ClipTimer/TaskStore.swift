@@ -102,8 +102,7 @@ final class TaskStore: ObservableObject {
     private func taskLines() -> [String] {
         tasks.map {
             let time = currentElapsed(for: $0).hms
-            let name = $0.isCompleted ? "~~\($0.name)~~" : $0.name
-            return "\(itemSymbol)\(name): \(time)"
+            return "\(itemSymbol)\($0.name): \(time)"
         }
     }
     
@@ -115,7 +114,6 @@ final class TaskStore: ObservableObject {
     
     // Toggle task activation - only one task can be active at a time
     func toggle(_ task: Task) {
-        guard !task.isCompleted else { return }
         if activeTaskID == task.id {
             // Task is active, deactivate it (pause and save elapsed time)
             lastPausedTaskID = task.id  // Remember this task for potential restart via ⌘R
@@ -130,28 +128,6 @@ final class TaskStore: ObservableObject {
         }
     }
 
-    func finish(_ task: Task) {
-        if activeTaskID == task.id {
-            pauseCurrentActiveTask()
-        }
-        mutateTasks(actionName: "Finish task") { tasks in
-            if let index = tasks.firstIndex(where: { $0.id == task.id }) {
-                tasks[index].isCompleted = true
-            }
-        }
-    }
-
-    func restart(_ task: Task) {
-        pauseCurrentActiveTask()
-        mutateTasks(actionName: "Restart task") { tasks in
-            if let index = tasks.firstIndex(where: { $0.id == task.id }) {
-                tasks[index].isCompleted = false
-            }
-        }
-        activeTaskID = task.id
-        activeTaskStartTime = Date()
-    }
-    
     func replaceTasksFromClipboard() {
         if let tasksString = NSPasteboard.general.string(forType: .string) {
             replaceTasks(from: tasksString)
@@ -181,8 +157,7 @@ final class TaskStore: ObservableObject {
             var updatedTasks: [Task] = []
             for newTask in newTasks {
                 if let existingTask = tasks.first(where: { $0.name == newTask.name }) {
-                    // Preserve the UUID of the existing task but adopt new completion state
-                    let preservedTask = Task(id: existingTask.id, name: newTask.name, elapsed: newTask.elapsed, isCompleted: newTask.isCompleted)
+                    let preservedTask = Task(id: existingTask.id, name: newTask.name, elapsed: newTask.elapsed)
                     updatedTasks.append(preservedTask)
                 } else {
                     // New task, keep its generated UUID
@@ -221,9 +196,7 @@ final class TaskStore: ObservableObject {
                     pauseCurrentActiveTask()
                 }
                 
-                // Update the task's elapsed time and completion state
                 tasks[existingIndex].elapsed = newTask.elapsed
-                tasks[existingIndex].isCompleted = newTask.isCompleted
             } else {
                 // New task - add it to the list
                 tasks.append(newTask)
@@ -244,33 +217,18 @@ final class TaskStore: ObservableObject {
         let trimmed = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
-        // Remove any item symbol so completion markers can be detected properly
-        let (_, textWithoutSymbol) = parseItemSymbolAndText(from: trimmed)
-        let content = textWithoutSymbol
+        let content = removeItemSymbolFromStart(trimmed)
 
         if let colonIndex = content.firstIndex(of: ":") {
             let namePart = content[..<colonIndex].trimmingCharacters(in: .whitespaces)
             let expressionPart = content[content.index(after: colonIndex)...].trimmingCharacters(in: .whitespaces)
 
             if let elapsed = Self.parseTimeExpression(expressionPart) {
-                var taskName = String(namePart)
-                var isCompleted = false
-                if taskName.hasPrefix("~~"), taskName.hasSuffix("~~") {
-                    isCompleted = true
-                    taskName = String(taskName.dropFirst(2).dropLast(2))
-                }
-                return createTask(from: taskName, elapsed: elapsed, isCompleted: isCompleted)
+                return Task(name: removeItemSymbolFromStart(namePart), elapsed: elapsed)
             }
         }
 
-        // No time found, treat entire line as task name, detecting strikethrough
-        var nameOnly = content
-        var isCompleted = false
-        if nameOnly.hasPrefix("~~"), nameOnly.hasSuffix("~~") {
-            isCompleted = true
-            nameOnly = String(nameOnly.dropFirst(2).dropLast(2))
-        }
-        return createTask(from: nameOnly, elapsed: 0, isCompleted: isCompleted)
+        return Task(name: removeItemSymbolFromStart(content), elapsed: 0)
     }
 
     /// Evaluate a time expression such as "1:00:00 - 0:30:00 + 45". Returns `nil` for invalid input.
@@ -354,12 +312,6 @@ final class TaskStore: ObservableObject {
         }
     }
 
-    // Helper method to create task with cleaned name
-    private func createTask(from rawText: String, elapsed: TimeInterval, isCompleted: Bool) -> Task {
-        let cleanName = removeItemSymbolFromStart(rawText)
-        return Task(name: cleanName, elapsed: elapsed, isCompleted: isCompleted)
-    }
-    
     // Parse item symbol and clean text from a task line
     private func parseItemSymbolAndText(from line: String) -> (symbol: String?, cleanText: String) {
         let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -475,11 +427,6 @@ final class TaskStore: ObservableObject {
         
         // Clear the last paused ID to prevent re-triggering
         lastPausedTaskID = nil
-    }
-
-    func finishActiveTask() {
-        guard let task = activeTask else { return }
-        finish(task)
     }
 
     /// Clear the last paused task ID without affecting the currently active task

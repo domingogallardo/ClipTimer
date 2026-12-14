@@ -103,17 +103,6 @@ final class TaskStoreTimerTests: XCTestCase {
         XCTAssertNotEqual(taskStore.activeTaskID, task2.id)
     }
 
-    func testFinishActiveTask() {
-        let task = Task(name: "Task", elapsed: 100)
-        taskStore.tasks = [task]
-
-        taskStore.toggle(task)
-        taskStore.finishActiveTask()
-
-        XCTAssertTrue(taskStore.tasks[0].isCompleted)
-        XCTAssertNil(taskStore.activeTaskID)
-    }
-    
     func testTaskEditorPauseResumeWorkflow() {
         let task1 = Task(name: "Task 1", elapsed: 100)
         let task2 = Task(name: "Task 2", elapsed: 200)
@@ -317,4 +306,4 @@ final class TaskStoreTimerTests: XCTestCase {
         XCTAssertNotNil(taskStore.activeTaskStartTime, "Restarted task should have a start time")
         XCTAssertNil(taskStore.getLastPausedTaskID(), "lastPausedTaskID should be cleared after restart")
     }
-} 
+}
