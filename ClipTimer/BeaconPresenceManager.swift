@@ -33,7 +33,7 @@ final class BeaconPresenceManager: NSObject, ObservableObject, CBCentralManagerD
         let txPower: Int8
     }
 
-    struct Config {
+    struct Config: Codable, Equatable {
         let minValidRssiThreshold: Int
         let weakSeconds: TimeInterval
         let weakPrimeSeconds: TimeInterval
@@ -47,6 +47,14 @@ final class BeaconPresenceManager: NSObject, ObservableObject, CBCentralManagerD
             awayTimeout: 90.0,
             emaAlpha: 0.3
         )
+
+        static let rssiRange = -120 ... -1
+
+        var isValid: Bool {
+            Self.rssiRange.contains(minValidRssiThreshold)
+                && [weakSeconds, weakPrimeSeconds, awayTimeout].allSatisfy { $0.isFinite && $0 > 0 }
+                && emaAlpha > 0 && emaAlpha <= 1
+        }
     }
 
     enum PresenceState: String {
@@ -88,6 +96,7 @@ Away timeout: \(awayTimeoutLabel)s
 
     @Published private(set) var state: PresenceState
     @Published private(set) var target: BeaconKey?
+    @Published private(set) var config: Config
     @Published private(set) var bluetoothState: CBManagerState = .unknown
     @Published private(set) var awaitingConfirmation = false
     @Published private(set) var lastAbsenceDetails: AbsenceDetails?
@@ -111,20 +120,22 @@ Away timeout: \(awayTimeoutLabel)s
     private var weakSince: Date?
     private let startTime: Date
     private var lastLoggedMinute: Int?
-    private let config: Config
     private let defaults: UserDefaults
     private let scanEnabled: Bool
     private static let targetKey = "beacon.target"
+    private static let configKey = "beacon.config"
 
     init(
-        config: Config = .default,
         defaults: UserDefaults = .standard,
         initialState: PresenceState = .searching,
         startScanning: Bool = true
     ) {
-        self.config = config
         self.defaults = defaults
         self.scanEnabled = startScanning
+        let savedConfig = defaults.data(forKey: Self.configKey).flatMap {
+            try? JSONDecoder().decode(Config.self, from: $0)
+        }
+        self.config = savedConfig.flatMap { $0.isValid ? $0 : nil } ?? .default
         self.target = defaults.data(forKey: Self.targetKey).flatMap {
             try? JSONDecoder().decode(BeaconKey.self, from: $0)
         }
@@ -134,18 +145,22 @@ Away timeout: \(awayTimeoutLabel)s
         start()
     }
 
-    func setTarget(_ target: BeaconKey?) {
-        guard target != self.target else { return }
+    func applySettings(target: BeaconKey?, config: Config) {
+        guard config.isValid, target != self.target || config != self.config else { return }
+        let encoder = JSONEncoder()
+        guard let configData = try? encoder.encode(config) else { return }
         if let target {
-            guard let data = try? JSONEncoder().encode(target) else { return }
+            guard let data = try? encoder.encode(target) else { return }
             defaults.set(data, forKey: Self.targetKey)
         } else {
             defaults.removeObject(forKey: Self.targetKey)
         }
+        defaults.set(configData, forKey: Self.configKey)
         stop()
         resetPresenceState()
         bluetoothState = .unknown
         self.target = target
+        self.config = config
         start()
     }
 
@@ -209,7 +224,7 @@ Away timeout: \(awayTimeoutLabel)s
               payload.minor == target.minor else { return }
 
         let rssiValue = RSSI.intValue
-        guard isValidRssi(rssiValue) else { return }
+        guard Config.rssiRange.contains(rssiValue) else { return }
 
         lastRssi = rssiValue
         updateRssiFiltered(with: rssiValue)
@@ -305,7 +320,7 @@ Away timeout: \(awayTimeoutLabel)s
         let ageLabel = ageSeconds.map { String($0) } ?? "NA"
         let awayTimeoutLabel = String(format: "%.0f", config.awayTimeout)
         let weakAge = weakDuration.map { String(format: "%.0f", $0) } ?? "NA"
-        let weakLabel = "weak=\(weakAge)s/\(Int(config.weakSeconds))s@\(config.minValidRssiThreshold) prime=\(Int(config.weakPrimeSeconds))s"
+        let weakLabel = "weak=\(weakAge)s/\(config.weakSeconds)s@\(config.minValidRssiThreshold) prime=\(config.weakPrimeSeconds)s"
         let detailed = "[BLE] presence \(newState.rawValue) (reason=\(reason), rssi=\(rssiLabel), rssiAvg=\(rssiAvgLabel), age=\(ageLabel)s, valid>=\(config.minValidRssiThreshold), \(weakLabel), awayTimeout=\(awayTimeoutLabel)s)"
 
         let stateChanged = newState == .searching || lastState == nil || lastState != newState
@@ -352,10 +367,6 @@ Away timeout: \(awayTimeoutLabel)s
         } else {
             rssiFiltered = newValue
         }
-    }
-
-    private func isValidRssi(_ value: Int) -> Bool {
-        value >= -120 && value <= -1
     }
 
     private func parseIBeacon(advertisementData: [String: Any]) -> IBeaconPayload? {

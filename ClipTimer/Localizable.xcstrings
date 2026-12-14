@@ -634,6 +634,22 @@
         }
       }
     },
+    "Enter a valid UUID and major and minor values from 0 to 65535.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce un UUID válido y valores Major y Minor entre 0 y 65535."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入有效的 UUID，以及 0 至 65535 之间的主编号和次编号。"
+          }
+        }
+      }
+    },
     "Export Tasks": {
       "localizations": {
         "es": {
@@ -1021,6 +1037,22 @@
         }
       }
     },
+    "Restore defaults": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar valores iniciales"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认值"
+          }
+        }
+      }
+    },
     "Retry": {
       "localizations": {
         "es": {
@@ -1069,6 +1101,38 @@
         }
       }
     },
+    "RSSI smoothing (EMA α)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suavizado del RSSI (EMA α)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RSSI 平滑系数（EMA α）"
+          }
+        }
+      }
+    },
+    "RSSI threshold (dBm)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbral RSSI (dBm)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RSSI 阈值（dBm）"
+          }
+        }
+      }
+    },
     "Select any plain-text list of tasks (it may include existing times such as “Design 1:30:45”). Copy it to the clipboard (⌘C).": {
       "localizations": {
         "es": {
@@ -1113,6 +1177,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示键盘快捷键"
+          }
+        }
+      }
+    },
+    "Signal and detection": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Señal y detección"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信号与检测"
+          }
+        }
+      }
+    },
+    "Signal timeout (s)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo de espera sin señal válida (s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效信号超时（秒）"
           }
         }
       }
@@ -1378,6 +1474,22 @@
         }
       }
     },
+    "Use an RSSI from −120 to −1, positive times, and an alpha greater than 0 and at most 1.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa un RSSI entre −120 y −1, tiempos positivos y un alfa mayor que 0 y como máximo 1."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 −120 至 −1 之间的 RSSI、正数时间以及大于 0 且不超过 1 的 α。"
+          }
+        }
+      }
+    },
     "UUID": {
       "localizations": {
         "es": {
@@ -1390,6 +1502,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "UUID"
+          }
+        }
+      }
+    },
+    "Weak signal before timeout (s)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Señal débil previa al tiempo de espera (s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超时前的弱信号持续时间（秒）"
+          }
+        }
+      }
+    },
+    "Weak signal delay (s)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duración de señal débil (s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弱信号判离延迟（秒）"
           }
         }
       }

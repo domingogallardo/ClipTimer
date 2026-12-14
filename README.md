@@ -75,7 +75,21 @@ ClipTimer automatically parses various time formats when pasting tasks or editin
 
 Open **ClipTimer → Settings → Beacon** (`⌘,`) and enter your iBeacon's UUID, major and minor, then click **Apply**. Allow Bluetooth access if macOS asks. ClipTimer starts scanning after you configure a beacon and shows its presence next to the task list.
 
-The identifier is saved in ClipTimer's local macOS preferences. On a new installation, scanning is off until you enter an identifier. Click **Remove beacon** to clear the settings and stop scanning.
+ClipTimer saves the identifier and detection settings in its local macOS preferences. On a new installation, scanning is off until you enter an identifier. **Remove beacon** clears the identifier and stops scanning. Your signal settings are kept for the next beacon.
+
+### Signal and detection settings
+
+| Setting | Default | Reasonable starting range | Effect |
+| --- | ---: | --- | --- |
+| RSSI threshold (dBm) | −78 | −85 to −70 | Advertisements at or above this threshold establish presence and refresh the last valid signal time. Weaker measurements still feed the moving average. A more negative threshold accepts a weaker signal. |
+| Weak signal delay (s) | 30 | 20–45 s | How long the moving average must stay below the threshold before ClipTimer marks the beacon as away. |
+| Weak signal before timeout (s) | 20 | 10–25 s | How long the average must stay below the threshold before the signal timeout can mark the beacon as away. Start with a value at or below the weak signal delay. |
+| Signal timeout (s) | 90 | 60–120 s | Time since the last valid advertisement. The timeout marks the beacon as away only if the weak-signal condition above is also met. If ads stop while the last average is still strong, ClipTimer keeps the present state. |
+| RSSI smoothing (EMA α) | 0.30 | 0.20–0.40 | Weight of the newest measurement in the exponential moving average. Lower values smooth fluctuations. Higher values respond sooner. At 1, the average is the latest reading. |
+
+Use the defaults for a first test. Check the signal with the beacon in its usual place and again from where you want ClipTimer to mark it as away. If ClipTimer pauses while you are still nearby, try lowering the threshold by 3–5 dB or increasing the weak signal delay. If it keeps marking you as present while farther away, try raising the threshold by 3–5 dB. Change one value at a time and test again.
+
+The settings accept an integer RSSI from −120 to −1, positive times, and an alpha greater than 0 and at most 1. **Apply** saves and restarts detection. To return to the values in the table, click **Restore defaults**, then **Apply**.
 
 ## Local automation
 
