@@ -214,21 +214,19 @@ final class TaskStore: ObservableObject {
     
     // Parse task line with optional time format or arithmetic (e.g., "Task: 1:30:45 - 0:15:00")
     func parseTaskLine(_ rawLine: String) -> Task? {
-        let trimmed = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-
-        let content = removeItemSymbolFromStart(trimmed)
+        let content = parseItemSymbolAndText(from: rawLine).cleanText
+        guard !content.isEmpty else { return nil }
 
         if let colonIndex = content.firstIndex(of: ":") {
             let namePart = content[..<colonIndex].trimmingCharacters(in: .whitespaces)
             let expressionPart = content[content.index(after: colonIndex)...].trimmingCharacters(in: .whitespaces)
 
             if let elapsed = Self.parseTimeExpression(expressionPart) {
-                return Task(name: removeItemSymbolFromStart(namePart), elapsed: elapsed)
+                return Task(name: namePart, elapsed: elapsed)
             }
         }
 
-        return Task(name: removeItemSymbolFromStart(content), elapsed: 0)
+        return Task(name: content, elapsed: 0)
     }
 
     /// Evaluate a time expression such as "1:00:00 - 0:30:00 + 45". Returns `nil` for invalid input.
@@ -332,11 +330,6 @@ final class TaskStore: ObservableObject {
     // Detect item symbol from a task line (uses shared logic)
     private func detectItemSymbol(from line: String) -> String? {
         return parseItemSymbolAndText(from: line).symbol
-    }
-    
-    // Remove item symbol from the beginning of a task line (uses shared logic)
-    private func removeItemSymbolFromStart(_ line: String) -> String {
-        return parseItemSymbolAndText(from: line).cleanText
     }
     
     // Helper method to detect and set item symbol from clipboard lines

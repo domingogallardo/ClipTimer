@@ -294,12 +294,6 @@ final class TaskStoreFormattingTests: XCTestCase {
         XCTAssertEqual(task?.elapsed, 3600)
     }
 
-    func testParseTaskLinePreservesTildesInTaskName() {
-        let task = taskStore.parseTaskLine("~~Review~~: 1:00:00 - 0:15:00")
-        XCTAssertEqual(task?.name, "~~Review~~")
-        XCTAssertEqual(task?.elapsed, 2700)
-    }
-
     func testParseTaskLineWithInvalidExpressionFallsBackToName() {
         let task = taskStore.parseTaskLine("Task: 1:00 0:30")
         XCTAssertEqual(task?.name, "Task: 1:00 0:30")

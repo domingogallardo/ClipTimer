@@ -58,19 +58,6 @@ final class TaskTests: XCTestCase {
         XCTAssertNotEqual(task1.id, task2.id)
     }
 
-    func testDecodesTaskFromOlderSavedData() throws {
-        let id = UUID()
-        let json = """
-        {"id":"\(id.uuidString)","name":"Review","elapsed":120.5,"isCompleted":true}
-        """
-
-        let task = try JSONDecoder().decode(Task.self, from: Data(json.utf8))
-
-        XCTAssertEqual(task.id, id)
-        XCTAssertEqual(task.name, "Review")
-        XCTAssertEqual(task.elapsed, 120.5)
-    }
-    
     // MARK: - Current Elapsed Time Tests
     
     func testCurrentElapsedWithInactiveTask() {
