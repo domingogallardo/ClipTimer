@@ -111,6 +111,72 @@ final class AutomationTests: XCTestCase {
         XCTAssertEqual(store.activeTaskStartTime, resumedAt)
     }
 
+    func testHTTPDeleteByUUIDPreservesOtherTasksAndStopsTheTimerForTheActiveTask() async throws {
+        let store = try makeStore()
+        let active = store.createTask(named: "Synthetic duplicate")
+        let inactive = store.createTask(named: active.name)
+        store.startTask(id: active.id)
+        let startedAt = store.activeTaskStartTime
+        let (server, port) = try await startAPI(store)
+        defer { server.stop() }
+
+        let denied = try await request(port, "/tasks/\(active.id)", method: "DELETE", token: nil)
+        XCTAssertEqual(denied.status, 401)
+        XCTAssertEqual(store.tasks.map(\.id), [active.id, inactive.id])
+
+        let deletedInactive = try await request(port, "/tasks/\(inactive.id)", method: "DELETE")
+        XCTAssertEqual(deletedInactive.status, 200)
+        XCTAssertEqual(try deletedInactive.decode(DeletedTask.self).id, inactive.id)
+        XCTAssertEqual(store.tasks.map(\.id), [active.id])
+        XCTAssertEqual(store.activeTaskStartTime, startedAt)
+
+        let deletedActive = try await request(port, "/tasks/\(active.id)", method: "DELETE")
+        XCTAssertEqual(deletedActive.status, 200)
+        let deleted = try deletedActive.decode(DeletedTask.self)
+        XCTAssertEqual(deleted.id, active.id)
+        XCTAssertEqual(deleted.name, active.name)
+        XCTAssertNil(store.activeTaskID)
+        XCTAssertNil(store.activeTaskStartTime)
+        XCTAssertEqual(store.getPersistedTasks()?.count, 0)
+
+        let list = try await request(port, "/tasks")
+        XCTAssertTrue(try list.decode([TaskState].self).isEmpty)
+        let repeated = try await request(port, "/tasks/\(active.id)", method: "DELETE")
+        XCTAssertEqual(repeated.status, 404)
+        XCTAssertEqual(try repeated.decode(APIError.self).error.code, "task_not_found")
+    }
+
+    func testHTTPClearEmptiesTheListAndTimerInOneRequest() async throws {
+        let store = try makeStore()
+        store.replaceTasks(from: "- Synthetic paused\n- Synthetic active")
+        store.startTask(id: store.tasks[0].id)
+        store.pauseActiveTask()
+        store.startTask(id: store.tasks[1].id)
+        let (server, port) = try await startAPI(store)
+        defer { server.stop() }
+
+        let denied = try await request(port, "/tasks", method: "DELETE", token: "wrong")
+        XCTAssertEqual(denied.status, 401)
+        XCTAssertEqual(store.tasks.count, 2)
+
+        let removed = try await request(port, "/tasks", method: "DELETE")
+        XCTAssertEqual(removed.status, 200)
+        XCTAssertEqual(try removed.decode([String: Int].self), ["deletedCount": 2])
+        XCTAssertEqual(store.getPersistedTasks()?.count, 0)
+        XCTAssertEqual(store.itemSymbol, "")
+        XCTAssertNil(store.getLastPausedTaskID())
+
+        let list = try await request(port, "/tasks")
+        XCTAssertTrue(try list.decode([TaskState].self).isEmpty)
+        let resumed = try await request(port, "/timer/resume", method: "POST")
+        XCTAssertFalse(try resumed.decode(TimerState.self).isRunning)
+        XCTAssertNil(store.activeTaskStartTime)
+
+        let empty = try await request(port, "/tasks", method: "DELETE")
+        XCTAssertEqual(empty.status, 200)
+        XCTAssertEqual(try empty.decode([String: Int].self), ["deletedCount": 0])
+    }
+
     func testConcurrentCreateOrStartUsesOneTaskAndPreservesOrdinaryDuplicates() async throws {
         let store = try makeStore()
         let (server, port) = try await startAPI(store)
@@ -266,6 +332,11 @@ final class AutomationTests: XCTestCase {
         let name: String
         let elapsedSeconds: Double
         let isActive: Bool
+    }
+
+    private struct DeletedTask: Decodable {
+        let id: UUID
+        let name: String
     }
 
     private struct APIError: Decodable {

@@ -42,6 +42,11 @@ struct AutomationAPI {
         let reuseExisting: Bool?
     }
 
+    private struct DeletedTask: Encodable {
+        let id: String
+        let name: String
+    }
+
     func handle(_ request: HTTPRequest, token: String) -> HTTPResponse {
         guard isAuthorized(request.headers["authorization"], token: token) else {
             return .error(.unauthorized, code: "unauthorized", message: "A valid Bearer token is required.",
@@ -56,6 +61,8 @@ struct AutomationAPI {
             return .json(store.tasks.map { TaskState($0, store: store, at: now) })
         case ("POST", "/api/v1/tasks"):
             return createTask(request)
+        case ("DELETE", "/api/v1/tasks"):
+            return .json(["deletedCount": store.clearAllTasks()])
         case ("POST", "/api/v1/timer/pause"):
             store.pauseActiveTask(trigger: "HTTP API")
             return timerState()
@@ -65,21 +72,26 @@ struct AutomationAPI {
         case (_, "/api/v1/status"):
             return methodNotAllowed("GET")
         case (_, "/api/v1/tasks"):
-            return methodNotAllowed("GET, POST")
+            return methodNotAllowed("GET, POST, DELETE")
         case (_, "/api/v1/timer/pause"), (_, "/api/v1/timer/resume"):
             return methodNotAllowed("POST")
         default:
             let path = request.path.split(separator: "/", omittingEmptySubsequences: false)
-            guard path.count == 6, path[1...3].elementsEqual(["api", "v1", "tasks"]),
-                  path[5] == "start" else {
+            guard path.count == 5 || (path.count == 6 && path[5] == "start"),
+                  path[1...3].elementsEqual(["api", "v1", "tasks"]) else {
                 return .error(.notFound, code: "route_not_found", message: "Unknown endpoint.")
             }
-            guard request.method == "POST" else { return methodNotAllowed("POST") }
+            let method = path.count == 5 ? "DELETE" : "POST"
+            guard request.method == method else { return methodNotAllowed(method) }
             guard let id = UUID(uuidString: String(path[4])) else {
                 return .error(.badRequest, code: "invalid_id", message: "Provide a task UUID.")
             }
             guard let task = store.tasks.first(where: { $0.id == id }) else {
                 return .error(.notFound, code: "task_not_found", message: "Task not found.")
+            }
+            if method == "DELETE" {
+                store.delete(task)
+                return .json(DeletedTask(id: id.uuidString.lowercased(), name: task.name))
             }
             return taskResponse(task, start: true, status: .ok)
         }

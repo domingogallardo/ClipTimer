@@ -153,6 +153,8 @@ export CLIPTIMER_TOKEN
 cliptimer status
 cliptimer list --json
 cliptimer add "Development"
+cliptimer delete "Task to remove"
+cliptimer clear
 cliptimer start "Development"
 cliptimer start --create "Docflow"
 cliptimer pause
@@ -161,7 +163,7 @@ cliptimer status --json
 cliptimer --help
 ```
 
-`start` accepts a UUID or exact name. For ambiguous names, copy the UUID from `list`. `start --create` finds or creates by name in a single request. `add` always inserts a separate task. All commands support `--json`. Exit codes are `0` for success, `1` for a rejected operation, `2` for usage or configuration errors, and `3` for a connection or server failure. Errors go to stderr.
+`start` and `delete` accept a UUID or exact name. For ambiguous names, copy the UUID from `list`. Deleting the active task stops its timer. `clear` removes every task and stops the timer. `start --create` finds or creates by name in a single request. `add` always inserts a separate task. All commands support `--json`. Exit codes are `0` for success, `1` for a rejected operation, `2` for usage or configuration errors, and `3` for a connection or server failure. Errors go to stderr.
 
 ### HTTP API reference
 
@@ -172,6 +174,8 @@ Send `Authorization: Bearer <token>` with every request. Send JSON bodies with `
 | `GET /api/v1/status` | `200` | Timer status |
 | `GET /api/v1/tasks` | `200` | Array of tasks in display order |
 | `POST /api/v1/tasks` | `201` | Created task, with optional immediate start |
+| `DELETE /api/v1/tasks` | `200` | Number of removed tasks as `deletedCount` |
+| `DELETE /api/v1/tasks/{id}` | `200` | Deleted task's `id` and `name` |
 | `POST /api/v1/tasks/{id}/start` | `200` | Active task |
 | `POST /api/v1/timer/pause` | `200` | Timer status after pausing |
 | `POST /api/v1/timer/resume` | `200` | Timer status after resuming |

@@ -83,19 +83,31 @@ class Client:
             raise CLIError(f"Invalid response from ClipTimer (HTTP {status}).", 3) from error
         return value
 
-    def start(self, target, create):
+    def resolve_task_id(self, target, *, allow_new=False, missing_hint=""):
         try:
-            task_id = str(uuid.UUID(target))
+            return str(uuid.UUID(target))
         except ValueError:
-            if create:
-                return self.request("POST", "/tasks", {"name": target, "start": True, "reuseExisting": True})
-            matches = [task for task in self.request("GET", "/tasks") if task["name"] == target]
-            if not matches:
-                raise CLIError(f"No task named {target!r}. Use 'cliptimer start --create' to create it.")
-            if len(matches) > 1:
-                raise CLIError(f"Several tasks are named {target!r}. Use a UUID from 'cliptimer list'.")
-            task_id = str(uuid.UUID(matches[0]["id"]))
+            if allow_new:
+                return None
+
+        matches = [task for task in self.request("GET", "/tasks") if task["name"] == target]
+        if not matches:
+            raise CLIError(f"No task named {target!r}.{missing_hint}")
+        if len(matches) > 1:
+            raise CLIError(f"Several tasks are named {target!r}. Use a UUID from 'cliptimer list'.")
+        return str(uuid.UUID(matches[0]["id"]))
+
+    def start(self, target, create):
+        task_id = self.resolve_task_id(
+            target, allow_new=create, missing_hint=" Use 'cliptimer start --create' to create it."
+        )
+        if task_id is None:
+            return self.request("POST", "/tasks", {"name": target, "start": True, "reuseExisting": True})
         return self.request("POST", f"/tasks/{task_id}/start")
+
+    def delete(self, target):
+        task_id = self.resolve_task_id(target)
+        return self.request("DELETE", f"/tasks/{task_id}")
 
 
 def parse_args(argv):
@@ -106,6 +118,8 @@ def parse_args(argv):
         ("status", "show the timer status"),
         ("list", "list task names, times and UUIDs"),
         ("add", "create a task"),
+        ("delete", "delete a task by exact name or UUID"),
+        ("clear", "delete all tasks and stop the timer"),
         ("start", "start a task by exact name or UUID"),
         ("pause", "pause the active task"),
         ("resume", "resume the last paused task"),
@@ -115,6 +129,8 @@ def parse_args(argv):
                              help="print the JSON response")
         if name == "add":
             command.add_argument("name")
+        elif name == "delete":
+            command.add_argument("target")
         elif name == "start":
             command.add_argument("target")
             command.add_argument("--create", action="store_true", help="create the task if its name is absent")
@@ -128,6 +144,10 @@ def execute(client, args):
         return client.request("GET", "/tasks")
     if args.command == "add":
         return client.request("POST", "/tasks", {"name": args.name})
+    if args.command == "delete":
+        return client.delete(args.target)
+    if args.command == "clear":
+        return client.request("DELETE", "/tasks")
     if args.command == "start":
         return client.start(args.target, args.create)
     return client.request("POST", f"/timer/{args.command}")
@@ -151,6 +171,10 @@ def display(value, args):
         print("\n".join(map(format_task, value)) or "No tasks.")
     elif args.command in ("add", "start"):
         print(format_task(value))
+    elif args.command == "delete":
+        print(f"Deleted: {value['name']}")
+    elif args.command == "clear":
+        print(f"Tasks deleted: {value['deletedCount']}")
     else:
         task = value["activeTask"]
         print(f"Active: {format_task(task)}" if task else "Timer paused.")

@@ -34,6 +34,7 @@ class TestHandler(http.server.BaseHTTPRequestHandler):
 
     do_GET = handle_request
     do_POST = handle_request
+    do_DELETE = handle_request
 
     def log_message(self, *_):
         pass
@@ -47,7 +48,9 @@ class CLIIntegrationTests(unittest.TestCase):
             ("GET", "/api/v1/status"): (200, TIMER),
             ("GET", "/api/v1/tasks"): (200, [TASK]),
             ("POST", "/api/v1/tasks"): (201, TASK),
+            ("DELETE", "/api/v1/tasks"): (200, {"deletedCount": 2}),
             ("POST", f"/api/v1/tasks/{TASK_ID}/start"): (200, TASK),
+            ("DELETE", f"/api/v1/tasks/{TASK_ID}"): (200, {"id": TASK_ID, "name": TASK["name"]}),
             ("POST", "/api/v1/timer/pause"): (200, dict(TIMER, activeTask=None, isRunning=False)),
             ("POST", "/api/v1/timer/resume"): (200, TIMER),
         }
@@ -98,6 +101,26 @@ class CLIIntegrationTests(unittest.TestCase):
             }, "Bearer synthetic-token")
         ])
 
+    def test_delete_uses_exact_name_or_uuid(self):
+        result = self.command("delete", TASK["name"], "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"id": TASK_ID, "name": TASK["name"]})
+        self.assertEqual([call[:2] for call in self.server.calls], [
+            ("GET", "/api/v1/tasks"), ("DELETE", f"/api/v1/tasks/{TASK_ID}")
+        ])
+
+        self.server.calls.clear()
+        result = self.command("delete", TASK_ID.upper())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(TASK["name"], result.stdout)
+        self.assertEqual([call[:2] for call in self.server.calls], [("DELETE", f"/api/v1/tasks/{TASK_ID}")])
+
+    def test_clear_deletes_all_in_one_request(self):
+        result = self.command("clear", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"deletedCount": 2})
+        self.assertEqual(self.server.calls, [("DELETE", "/api/v1/tasks", None, "Bearer synthetic-token")])
+
     def test_ambiguous_or_missing_name_does_not_send_mutation(self):
         self.server.replies[("GET", "/api/v1/tasks")] = (200, [
             TASK, dict(TASK, id="98178bb3-2767-46d3-a412-596e2bcc930d")
@@ -108,6 +131,9 @@ class CLIIntegrationTests(unittest.TestCase):
         self.assertIn("Use a UUID", ambiguous.stderr)
         self.assertEqual(missing.returncode, 1)
         self.assertIn("No task named", missing.stderr)
+        delete = self.command("delete", TASK["name"])
+        self.assertEqual(delete.returncode, 1)
+        self.assertIn("Use a UUID", delete.stderr)
         self.assertTrue(all(call[0] == "GET" for call in self.server.calls))
 
     def test_add_pause_resume_and_http_errors(self):

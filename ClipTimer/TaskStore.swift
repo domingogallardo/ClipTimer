@@ -222,9 +222,19 @@ final class TaskStore: ObservableObject {
     func cutAllTasks() {
         guard !tasks.isEmpty else { return }
         copySummaryToClipboard()
-        mutateTasks(actionName: "Cut all tasks") { tasks in
+        clearAllTasks(actionName: "Cut all tasks")
+    }
+
+    @discardableResult
+    func clearAllTasks(actionName: String = "Clear all tasks") -> Int {
+        stopTimerForRemoval()
+        lastPausedTaskID = nil
+        let count = tasks.count
+        guard count > 0 else { return 0 }
+        mutateTasks(actionName: actionName) { tasks in
             tasks.removeAll()
         }
+        return count
     }
     
     // Parse task line with optional time format or arithmetic (e.g., "Task: 1:30:45 - 0:15:00")
@@ -366,8 +376,23 @@ final class TaskStore: ObservableObject {
     }
     
     func delete(_ task: Task) {
+        if activeTaskID == task.id {
+            stopTimerForRemoval()
+        }
+        if lastPausedTaskID == task.id {
+            lastPausedTaskID = nil
+        }
         mutateTasks(actionName: "Delete task") { tasks in
             tasks.removeAll { $0.id == task.id }
+        }
+    }
+
+    private func stopTimerForRemoval() {
+        guard activeTaskID != nil else { return }
+        pauseCurrentActiveTask()
+        if activeTaskID != nil {
+            activeTaskID = nil
+            activeTaskStartTime = nil
         }
     }
     
