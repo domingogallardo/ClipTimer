@@ -33,19 +33,12 @@ A clipboard-driven time tracking app for macOS that helps you monitor time spent
 - macOS 14.1 or later
 - Xcode 15.0+ (for development)
 
-### Installation
-
-#### From App Store (Recommended)
-[![Download on Mac App Store](https://img.shields.io/badge/Download-Mac%20App%20Store-blue?style=for-the-badge&logo=apple)](https://apps.apple.com/es/app/cliptimer/id6746253223)
-
-#### Build from Source
+### Build from Source
 1. Clone the repository:
    ```bash
    git clone https://github.com/domingogallardo/ClipTimer.git
    cd ClipTimer
    ```
-
-   The default public workflow uses `main`. If you need the private beacon presence functionality for personal use, switch to `beacon` and build it locally only; never use `beacon` for App Store submissions.
 
 2. Open the project in Xcode:
    ```bash
@@ -77,6 +70,12 @@ ClipTimer automatically parses various time formats when pasting tasks or editin
 - `⌘E`: Open Task Editor window
 - `⇧⌘⏎`: Add tasks from editor
 - `⌘⏎`: Replace tasks from editor
+
+## Beacon presence
+
+Open **ClipTimer → Settings → Beacon** (`⌘,`) and enter your iBeacon's UUID, major and minor, then click **Apply**. Allow Bluetooth access if macOS asks. ClipTimer starts scanning after you configure a beacon and shows its presence next to the task list.
+
+The identifier is saved in ClipTimer's local macOS preferences. On a new installation, scanning is off until you enter an identifier. Click **Remove beacon** to clear the settings and stop scanning.
 
 ## Local automation
 
@@ -221,24 +220,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s cli/tests
 
 ## 🛠️ Development
 
-### Branches
-- `main`: App Store release branch.
-- `beacon`: Private-feature branch built on top of `main`. It can live on GitHub, but it must never be used for App Store submissions.
-
-### Branch Workflow
-1. Start shared or App Store-safe changes from `main` and merge them back into `main`.
-2. Start beacon-only work from `beacon` and merge it back into `beacon`.
-3. Keep the private branch current with `main` by merging `main` into `beacon` regularly:
-   ```bash
-   git switch main
-   git pull
-
-   git switch beacon
-   git merge main
-   git push
-   ```
-4. Do not use `beacon` for App Store releases. Public release builds and App Store submissions must always come from `main`.
-5. Prefer `merge main -> beacon` for ongoing maintenance. Reserve `cherry-pick` for exceptional cases where only a single fix should move between branches.
+Use `main` for development and local builds, including Beacon and Automation.
 
 ### Project Structure
 ```

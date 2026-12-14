@@ -10,14 +10,39 @@ import AppKit
 
 struct ContentView: View {
     @EnvironmentObject private var store: TaskStore
+    @EnvironmentObject private var beaconPresence: BeaconPresenceManager
     @Environment(\.undoManager) private var undoManager
     @Environment(\.openWindow) private var openWindow
     @State private var showHelp = false
+    @State private var showAwayAlert = false
+    @State private var awayAlertTitle = ""
+    @State private var awayAlertMessage = ""
+    private static let alertTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter
+    }()
 
     var body: some View {
         VStack(spacing: 0) {
 
             header
+
+            if beaconPresence.needsBluetoothPermission {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                    Text("Bluetooth permission required. Enable it in System Settings > Privacy & Security > Bluetooth.")
+                }
+                .font(.footnote)
+                .foregroundStyle(.red)
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.red.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+            }
 
             Divider()
 
@@ -38,6 +63,57 @@ struct ContentView: View {
             footer
         }
         .onAppear { store.undoManager = undoManager }
+        .onChange(of: beaconPresence.state) { _, newState in
+            if newState == .away {
+                let hadActiveTask = store.activeTaskID != nil
+                if hadActiveTask {
+                    store.pauseActiveTask(trigger: "BeaconPresenceManager.away")
+                }
+
+                if hadActiveTask {
+                    awayAlertTitle = NSLocalizedString(
+                        "Task paused due to absence",
+                        comment: "Alert title when task paused due to beacon absence"
+                    )
+                    awayAlertMessage = NSLocalizedString(
+                        "The active task was paused because the beacon was not detected.",
+                        comment: "Alert message when task paused due to beacon absence"
+                    )
+                } else {
+                    awayAlertTitle = NSLocalizedString(
+                        "Beacon not detected",
+                        comment: "Alert title when beacon presence is lost"
+                    )
+                    awayAlertMessage = NSLocalizedString(
+                        "The beacon was not detected. Detection is paused until you confirm you are back.",
+                        comment: "Alert message when beacon presence is lost without active task"
+                    )
+                }
+
+                let alertTime = Self.alertTimeFormatter.string(from: Date())
+                let timeLabel = String(
+                    format: NSLocalizedString(
+                        "Alert time: %@",
+                        comment: "Alert time label for beacon absence alerts"
+                    ),
+                    alertTime
+                )
+                awayAlertMessage += "\n\n" + timeLabel
+
+                if let details = beaconPresence.lastAbsenceDetails?.formattedDescription {
+                    awayAlertMessage += "\n\n" + details
+                }
+
+                showAwayAlert = true
+            }
+        }
+        .alert(Text(awayAlertTitle), isPresented: $showAwayAlert) {
+            Button("OK", role: .cancel) {
+                beaconPresence.restartDetection()
+            }
+        } message: {
+            Text(awayAlertMessage)
+        }
         .overlay(helpOverlay)
     }
 }
@@ -51,6 +127,17 @@ private extension ContentView {
                 .font(.system(size: 24, weight: .bold))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
+
+            if beaconPresence.target != nil {
+                Circle()
+                    .fill(beaconPresence.isPresent ? Color.green : Color.red)
+                    .frame(width: 12, height: 12)
+                    .shadow(color: (beaconPresence.isPresent ? Color.green : Color.red).opacity(0.5),
+                            radius: 3, x: 0, y: 0)
+                    .help(presenceIndicatorHelp)
+                    .accessibilityLabel(presenceIndicatorHelp)
+                    .padding(.horizontal, 8)
+            }
 
             Button {
                 openWindow(id: "task-editor")
@@ -120,27 +207,44 @@ private extension ContentView {
         }
         .animation(.easeInOut(duration: 0.5), value: showHelp)
     }
+
+    var presenceIndicatorHelp: Text {
+        if beaconPresence.awaitingConfirmation {
+            return Text("Beacon detection paused.")
+        }
+
+        if beaconPresence.isPresent {
+            return Text("Beacon present")
+        }
+
+        return Text("Beacon not detected")
+    }
 }
 
 #if DEBUG
 
-#Preview {
-    ContentView()
-        .environmentObject(TaskStore())
-        .frame(width: 380, height: 600)
-}
-
-#Preview {
+@MainActor
+private func makePreviewStore() -> TaskStore {
     let store = TaskStore()
     store.tasks = [
         Task(name: "Write Report", elapsed: 432),
         Task(name: "Email Review", elapsed: 1230)
     ]
-    // Make first task active
     store.activeTaskID = store.tasks[0].id
-    
-    return ContentView()
-        .environmentObject(store)
+    return store
+}
+
+#Preview {
+    ContentView()
+        .environmentObject(TaskStore())
+        .environmentObject(BeaconPresenceManager(initialState: .present, startScanning: false))
+        .frame(width: 380, height: 600)
+}
+
+#Preview {
+    ContentView()
+        .environmentObject(makePreviewStore())
+        .environmentObject(BeaconPresenceManager(initialState: .searching, startScanning: false))
         .frame(width: 380, height: 600)
 }
 
