@@ -8,24 +8,33 @@
 import SwiftUI
 
 // MARK: - AppDelegate for handling app lifecycle
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
-    var taskStore: TaskStore?
+    let taskStore = TaskStore()
+    lazy var automation = AutomationServer(store: taskStore)
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Disable automatic window tabbing for single-window app
         NSWindow.allowsAutomaticWindowTabbing = false
+        automation.start()
     }
     
     func applicationWillTerminate(_ notification: Notification) {
-        taskStore?.pauseActiveTaskAndSave()
+        automation.stop()
+        taskStore.pauseActiveTaskAndSave()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
     }
 }
 
 @main
 struct ClipTimerApp: App {
-    @StateObject private var store = TaskStore()
     @Environment(\.openWindow) private var openWindow
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
+    private var store: TaskStore { appDelegate.taskStore }
 
     private func window(withIdentifier identifier: String) -> NSWindow? {
         NSApp.windows.first { $0.identifier?.rawValue == identifier }
@@ -101,8 +110,6 @@ struct ClipTimerApp: App {
                 ).onAppear {
                     // Center window on screen when app launches
                     window(withIdentifier: "main")?.center()
-                    // Connect TaskStore to AppDelegate for termination handling
-                    appDelegate.taskStore = store
                 }
         }
         .windowResizability(.contentSize)
@@ -176,11 +183,19 @@ struct ClipTimerApp: App {
         .defaultSize(width: 380, height: 250)
         .keyboardShortcut("e", modifiers: .command)
 
+        Settings {
+            TabView {
+                AutomationSettings(server: appDelegate.automation)
+                    .tabItem { Label("Automation", systemImage: "network") }
+            }
+        }
+
         // Menu bar timer display with context menu
         MenuBarExtra {
             Button("Copy tasks with times") {
                 store.copySummaryToClipboard()
             }
+            SettingsLink()
             Divider()
             Button("Open main window") {
                 // Find and restore main window or create new one
@@ -196,11 +211,19 @@ struct ClipTimerApp: App {
                 }
             }
         } label: {
-            Image(systemName: store.menuBarIconName)
-                .font(.system(size: 13, weight: .semibold))
-                .padding(.horizontal, 6)
+            TimerMenuBarIcon(store: store)
         }
         .menuBarExtraStyle(.menu)
+    }
+}
+
+private struct TimerMenuBarIcon: View {
+    @ObservedObject var store: TaskStore
+
+    var body: some View {
+        Image(systemName: store.menuBarIconName)
+            .font(.system(size: 13, weight: .semibold))
+            .padding(.horizontal, 6)
     }
 }
 

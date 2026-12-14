@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Control the ClipTimer app through its local HTTP API."""
+
+import argparse
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import uuid
+
+
+class CLIError(Exception):
+    def __init__(self, message, exit_code=1):
+        super().__init__(message)
+        self.exit_code = exit_code
+
+
+def setting(name, fallback=None):
+    value = os.environ.get(f"CLIPTIMER_{name.upper()}")
+    if value is not None:
+        return value
+
+    path = Path.home() / ".config" / "cliptimer" / name
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, encoding="utf-8") as file:
+            metadata = os.fstat(file.fileno())
+            if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != os.getuid()
+                    or metadata.st_mode & 0o077):
+                raise CLIError(f"{path} must be a file owned by you with permissions 600.", 2)
+            value = file.read(4097).strip()
+            if len(value) > 4096:
+                raise CLIError(f"Configuration in {path} is too long.", 2)
+            return value
+    except FileNotFoundError:
+        return fallback
+    except (OSError, UnicodeError) as error:
+        raise CLIError(f"Cannot read configuration from {path}.", 2) from error
+
+
+class Client:
+    def __init__(self):
+        url = setting("url", "http://127.0.0.1:8095")
+        match = re.fullmatch(r"http://127\.0\.0\.1(?::([0-9]{1,5}))?/?", url)
+        if not match or not 1 <= int(match[1] or "80") <= 65535:
+            raise CLIError("CLIPTIMER_URL must be an HTTP URL on 127.0.0.1 with a valid port.", 2)
+        self.port = int(match[1] or "80")
+        self.token = setting("token", "")
+        if not re.fullmatch(r"[A-Za-z0-9._~+/-]+=*", self.token):
+            raise CLIError("Set CLIPTIMER_TOKEN or ~/.config/cliptimer/token using Settings → Automation.", 2)
+
+    def request(self, method, path, payload=None):
+        headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}
+        body = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            body = json.dumps(payload).encode("utf-8")
+
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=6)
+        try:
+            connection.request(method, f"/api/v1{path}", body, headers)
+            with connection.getresponse() as response:
+                status = response.status
+                data = response.read()
+        except (OSError, http.client.HTTPException) as error:
+            raise CLIError(
+                f"Cannot reach ClipTimer at http://127.0.0.1:{self.port}. "
+                "Check that ClipTimer is open and Automation is listening.", 3
+            ) from error
+        finally:
+            connection.close()
+
+        if 300 <= status < 400:
+            raise CLIError(f"ClipTimer returned an unexpected redirect (HTTP {status}).", 3)
+        try:
+            value = json.loads(data)
+            if status >= 400:
+                raise CLIError(f"{value['error']['message']} (HTTP {status})", 3 if status >= 500 else 1)
+        except (ValueError, KeyError, TypeError) as error:
+            raise CLIError(f"Invalid response from ClipTimer (HTTP {status}).", 3) from error
+        return value
+
+    def start(self, target, create):
+        try:
+            task_id = str(uuid.UUID(target))
+        except ValueError:
+            if create:
+                return self.request("POST", "/tasks", {"name": target, "start": True, "reuseExisting": True})
+            matches = [task for task in self.request("GET", "/tasks") if task["name"] == target]
+            if not matches:
+                raise CLIError(f"No task named {target!r}. Use 'cliptimer start --create' to create it.")
+            if len(matches) > 1:
+                raise CLIError(f"Several tasks are named {target!r}. Use a UUID from 'cliptimer list'.")
+            task_id = str(uuid.UUID(matches[0]["id"]))
+        return self.request("POST", f"/tasks/{task_id}/start")
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true", help="print the JSON response")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, help_text in (
+        ("status", "show the timer status"),
+        ("list", "list task names, times and UUIDs"),
+        ("add", "create a task"),
+        ("start", "start a task by exact name or UUID"),
+        ("pause", "pause the active task"),
+        ("resume", "resume the last paused task"),
+    ):
+        command = commands.add_parser(name, help=help_text)
+        command.add_argument("--json", action="store_true", default=argparse.SUPPRESS,
+                             help="print the JSON response")
+        if name == "add":
+            command.add_argument("name")
+        elif name == "start":
+            command.add_argument("target")
+            command.add_argument("--create", action="store_true", help="create the task if its name is absent")
+    return parser.parse_args(argv)
+
+
+def execute(client, args):
+    if args.command == "status":
+        return client.request("GET", "/status")
+    if args.command == "list":
+        return client.request("GET", "/tasks")
+    if args.command == "add":
+        return client.request("POST", "/tasks", {"name": args.name})
+    if args.command == "start":
+        return client.start(args.target, args.create)
+    return client.request("POST", f"/timer/{args.command}")
+
+
+def elapsed(seconds):
+    hours, remainder = divmod(int(seconds), 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return f"{hours}:{minutes:02}:{seconds:02}"
+
+
+def format_task(task):
+    state = " [active]" if task["isActive"] else ""
+    return f"{task['name']}  {elapsed(task['elapsedSeconds'])}{state}  {task['id']}"
+
+
+def display(value, args):
+    if args.json:
+        print(json.dumps(value, ensure_ascii=False))
+    elif args.command == "list":
+        print("\n".join(map(format_task, value)) or "No tasks.")
+    elif args.command in ("add", "start"):
+        print(format_task(value))
+    else:
+        task = value["activeTask"]
+        print(f"Active: {format_task(task)}" if task else "Timer paused.")
+        print(f"Total: {elapsed(value['totalElapsedSeconds'])}")
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    try:
+        display(execute(Client(), args), args)
+    except CLIError as error:
+        print(f"cliptimer: {error}", file=sys.stderr)
+        return error.exit_code
+    except (TypeError, KeyError, ValueError):
+        print("cliptimer: Invalid response from ClipTimer.", file=sys.stderr)
+        return 3
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

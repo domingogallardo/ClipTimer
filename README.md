@@ -78,6 +78,108 @@ ClipTimer automatically parses various time formats when pasting tasks or editin
 - `⇧⌘⏎`: Add tasks from editor
 - `⌘⏎`: Replace tasks from editor
 
+## Local automation
+
+ClipTimer can accept automation requests while the app is running, including when its main window is closed. Automation is off by default.
+
+### Enable the API and get a token
+
+1. Open **ClipTimer → Settings → Automation** (**Ajustes → Automatización** in Spanish).
+2. Turn on **Enable local HTTP API** and wait for **Listening**. The default URL is `http://127.0.0.1:8095`. To use another port, enter it and click **Apply**. If the port is occupied, choose a different port or free it and click **Retry**.
+3. Click **Copy token** (**Copiar token**). ClipTimer generates a random Bearer token the first time the API starts or you click **Copy token**, whichever comes first. The app saves the token in macOS Keychain and reuses it on subsequent launches.
+
+Use **Regenerate token** (**Regenerar token**) when you need to replace it. The previous token stops working immediately. Click **Copy token** again and update the CLI credentials and any other clients.
+
+### Install the CLI
+
+From the repository root, install the Python 3 command in your personal bin directory. The CLI uses the Python standard library.
+
+```sh
+mkdir -p "$HOME/.local/bin"
+install -m 755 cli/cliptimer "$HOME/.local/bin/cliptimer"
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Add the `export PATH` line to your shell configuration if you want to use the short command name in future terminals. You can also run `~/.local/bin/cliptimer` directly.
+
+### Configure the CLI credentials
+
+The CLI can read a private token file so it works from new terminal sessions and Codex. After clicking **Copy token**, run this block in zsh and paste the token at the hidden prompt. It saves the token to `~/.config/cliptimer/token` with permissions `600`.
+
+```zsh
+(
+    umask 077
+    automation_dir="$HOME/.config/cliptimer"
+    mkdir -p "$automation_dir" || exit 1
+    read -rs 'automation_token?Paste the token and press Return: ' || exit 1
+    printf '\n'
+    test -n "$automation_token" || exit 1
+    token_file=$(mktemp "$automation_dir/token.XXXXXXXX") || exit 1
+    printf '%s\n' "$automation_token" > "$token_file" &&
+        mv -f "$token_file" "$automation_dir/token" || exit 1
+)
+```
+
+Verify the connection with `~/.local/bin/cliptimer status --json`. If the CLI reports `Set CLIPTIMER_TOKEN or ~/.config/cliptimer/token`, copy the token in ClipTimer and repeat the setup above. After regenerating the token, repeat the setup with the new one. Keep tokens out of source control and chat.
+
+If ClipTimer uses a custom port, set `CLIPTIMER_URL` to the URL shown in Settings or save that URL on one line in `~/.config/cliptimer/url` with permissions `600`.
+
+For a single zsh session, you can enter the token at a hidden prompt and export it instead.
+
+```zsh
+read -rs 'CLIPTIMER_TOKEN?Paste the token and press Return: '
+printf '\n'
+export CLIPTIMER_TOKEN
+```
+
+`CLIPTIMER_TOKEN` and `CLIPTIMER_URL` take precedence over the files. If you switched back to the token file, run `unset CLIPTIMER_TOKEN` in any shell that still has the old value.
+
+### CLI commands
+
+```sh
+cliptimer status
+cliptimer list --json
+cliptimer add "Development"
+cliptimer start "Development"
+cliptimer start --create "Docflow"
+cliptimer pause
+cliptimer resume
+cliptimer status --json
+cliptimer --help
+```
+
+`start` accepts a UUID or exact name. For ambiguous names, copy the UUID from `list`. `start --create` finds or creates by name in a single request. `add` always inserts a separate task. All commands support `--json`. Exit codes are `0` for success, `1` for a rejected operation, `2` for usage or configuration errors, and `3` for a connection or server failure. Errors go to stderr.
+
+### HTTP API reference
+
+Send `Authorization: Bearer <token>` with every request. Send JSON bodies with `Content-Type: application/json`.
+
+| Method and path | Success | Response |
+| --- | --- | --- |
+| `GET /api/v1/status` | `200` | Timer status |
+| `GET /api/v1/tasks` | `200` | Array of tasks in display order |
+| `POST /api/v1/tasks` | `201` | Created task, with optional immediate start |
+| `POST /api/v1/tasks/{id}/start` | `200` | Active task |
+| `POST /api/v1/timer/pause` | `200` | Timer status after pausing |
+| `POST /api/v1/timer/resume` | `200` | Timer status after resuming |
+
+A task has `id` (UUID), `name`, `elapsedSeconds` and `isActive`. Timer status has `isRunning`, `activeTask` (a task or `null`), and `totalElapsedSeconds`. Times include the current session as of the request. Start, pause and resume can be repeated without resetting an active timer. Resume stays paused when there is no previous task to resume.
+
+For creation, send `{"name":"Development","start":true}`. `start` is optional and defaults to false. Add `"reuseExisting":true` for atomic exact-name lookup and creation. With that option, an existing match returns `200`, a new task returns `201`, and an ambiguous name returns `409`.
+
+Errors have the shape `{"error":{"code":"task_not_found","message":"Task not found."}}`. Common responses are `400` for invalid input, `401` for missing or invalid credentials, `404` for unknown routes or tasks, `405` for unsupported methods, `409` for ambiguity, `413` for oversized requests and `415` for unsupported media types. The local server accepts HTTP/1.1 with a single request per connection. JSON bodies are limited to 16 KiB.
+
+### Install the Codex skill
+
+Install the CLI and configure the persistent token above. From the repository root, copy the skill to your global Codex skills directory.
+
+```sh
+mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills/cliptimer"
+install -m 644 skills/cliptimer/SKILL.md "${CODEX_HOME:-$HOME/.codex}/skills/cliptimer/SKILL.md"
+```
+
+In a new Codex session on the Mac, ask “Empieza a registrar el tiempo de desarrollo de Docflow”, “Pausa el cronómetro” or “Dime cuánto tiempo llevo trabajando”. You can also invoke `$cliptimer` explicitly.
+
 ## 🏗️ Architecture
 
 ClipTimer is built with modern Swift and SwiftUI, following best practices:
@@ -106,6 +208,15 @@ ClipTimer includes a comprehensive test suite with 41+ tests covering:
 Run tests in Xcode with `⌘+U` or via command line:
 ```bash
 xcodebuild test -scheme ClipTimer -destination 'platform=macOS'
+```
+
+Run the macOS and CLI tests with a separate bundle identifier so the suite uses test preferences.
+
+```sh
+xcodebuild test -scheme ClipTimer -project ClipTimer.xcodeproj \
+  -destination 'platform=macOS' -derivedDataPath ./DerivedData \
+  CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER=domingogallardo.ClipTimer.LocalVerification
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s cli/tests
 ```
 
 ## 🛠️ Development

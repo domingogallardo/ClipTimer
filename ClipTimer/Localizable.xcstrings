@@ -210,6 +210,54 @@
         }
       }
     },
+    "Apply": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplicar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用"
+          }
+        }
+      }
+    },
+    "Automation": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatización"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动化"
+          }
+        }
+      }
+    },
+    "Bearer token": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token Bearer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearer 令牌"
+          }
+        }
+      }
+    },
     "Click the power icon next to a task to start timing it. Only one task runs at a time. Press ⌘P to pause and ⌘R to restart the last paused task.": {
       "localizations": {
         "es": {
@@ -306,6 +354,22 @@
         }
       }
     },
+    "Copy token": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制令牌"
+          }
+        }
+      }
+    },
     "Copy your task list": {
       "localizations": {
         "es": {
@@ -318,6 +382,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制你的任务列表"
+          }
+        }
+      }
+    },
+    "Could not access the automation token: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo acceder al token de automatización: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法访问自动化令牌：%@"
+          }
+        }
+      }
+    },
+    "Could not copy the token.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo copiar el token."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法复制令牌。"
           }
         }
       }
@@ -386,6 +482,22 @@
         }
       }
     },
+    "Disabled": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停用"
+          }
+        }
+      }
+    },
     "Edit or delete tasks": {
       "localizations": {
         "es": {
@@ -398,6 +510,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑或删除任务"
+          }
+        }
+      }
+    },
+    "Enable local HTTP API": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar API HTTP local"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用本地 HTTP API"
+          }
+        }
+      }
+    },
+    "Enter a port from 1 to 65535.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce un puerto entre 1 y 65535."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 1 到 65535 之间的端口。"
           }
         }
       }
@@ -450,6 +594,22 @@
         }
       }
     },
+    "HTTP server": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor HTTP"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTP 服务器"
+          }
+        }
+      }
+    },
     "In ClipTimer, press ⌘V (or ⇧⌘V to append). Each line becomes an individual task. Any timecodes are parsed automatically.": {
       "localizations": {
         "es": {
@@ -478,6 +638,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "键盘快捷键"
+          }
+        }
+      }
+    },
+    "Listening": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En escucha"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在监听"
           }
         }
       }
@@ -613,6 +789,22 @@
         }
       }
     },
+    "Port": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puerto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端口"
+          }
+        }
+      }
+    },
     "Press ⌘C to copy a neatly formatted summary, including the total working time, back to the clipboard. Paste it anywhere you like—notes, email, timesheet…": {
       "localizations": {
         "es": {
@@ -645,6 +837,22 @@
         }
       }
     },
+    "Regenerate token": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regenerar token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新生成令牌"
+          }
+        }
+      }
+    },
     "Restart last paused task": {
       "localizations": {
         "es": {
@@ -657,6 +865,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新开始上次暂停的任务"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
           }
         }
       }
@@ -709,6 +933,22 @@
         }
       }
     },
+    "Server status": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado del servidor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器状态"
+          }
+        }
+      }
+    },
     "Show keyboard shortcuts": {
       "localizations": {
         "es": {
@@ -737,6 +977,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "开始或暂停任务"
+          }
+        }
+      }
+    },
+    "Starting…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在启动…"
           }
         }
       }
@@ -822,6 +1078,38 @@
         }
       }
     },
+    "Token copied.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token copiado."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "令牌已复制。"
+          }
+        }
+      }
+    },
+    "Token regenerated. Update the credentials in your clients.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token regenerado. Actualiza las credenciales de tus clientes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "令牌已重新生成。请更新客户端凭据。"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "es": {
@@ -867,6 +1155,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "更新任务 (⌘⏎)"
+          }
+        }
+      }
+    },
+    "URL": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL"
           }
         }
       }

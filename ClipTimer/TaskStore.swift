@@ -25,7 +25,7 @@ final class TaskStore: ObservableObject {
     private var lastPausedTaskID: UUID? = nil
 
     // MARK: - Local Persistence
-    private let userDefaults = UserDefaults.standard
+    private let userDefaults: UserDefaults
     private let localStorageKey = "saved_tasks"
     private let itemSymbolStorageKey = "saved_item_symbol"
     
@@ -58,7 +58,8 @@ final class TaskStore: ObservableObject {
         saveTasksLocally()
     }
     
-    init() { 
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
         loadTasksLocally()  // 🆕 Load tasks on app start
     }
 
@@ -119,13 +120,27 @@ final class TaskStore: ObservableObject {
             lastPausedTaskID = task.id  // Remember this task for potential restart via ⌘R
             pauseCurrentActiveTask()
         } else {
-            // First pause any currently active task
-            pauseCurrentActiveTask()
-
-            // Activate this task (set start time)
-            activeTaskID = task.id
-            activeTaskStartTime = Date()
+            startTask(id: task.id)
         }
+    }
+
+    @discardableResult
+    func startTask(id: UUID) -> Bool {
+        guard tasks.contains(where: { $0.id == id }) else { return false }
+        guard activeTaskID != id || activeTaskStartTime == nil else { return true }
+
+        pauseCurrentActiveTask()
+        activeTaskID = id
+        activeTaskStartTime = Date()
+        return true
+    }
+
+    func createTask(named name: String) -> Task {
+        let task = Task(name: name, elapsed: 0)
+        mutateTasks(actionName: "Add task") { tasks in
+            tasks.append(task)
+        }
+        return task
     }
 
     func replaceTasksFromClipboard() {
@@ -398,7 +413,7 @@ final class TaskStore: ObservableObject {
     
     func restartLastPausedTask(trigger: String = "unknown") {
         guard let pausedID = lastPausedTaskID,
-              let _ = tasks.firstIndex(where: { $0.id == pausedID }) else {
+              let pausedTask = tasks.first(where: { $0.id == pausedID }) else {
             let activeTaskIDDescription = self.activeTaskID?.uuidString ?? "nil"
             taskStoreLogger.debug(
                 "restartLastPausedTask ignored trigger=\(trigger, privacy: .public) lastPausedTaskID=nil-or-missing activeTaskID=\(activeTaskIDDescription, privacy: .public)"
@@ -406,20 +421,20 @@ final class TaskStore: ObservableObject {
             return
         }
 
-        let pausedTaskName = tasks.first(where: { $0.id == pausedID })?.name ?? "Unknown"
+        let pausedTaskName = pausedTask.name
         taskStoreLogger.notice(
             "restartLastPausedTask trigger=\(trigger, privacy: .public) name=\(pausedTaskName, privacy: .public) id=\(pausedID.uuidString, privacy: .public)"
         )
         
-        // First pause any currently active task
-        pauseCurrentActiveTask()
-        
-        // Restart the paused task
-        activeTaskID = pausedID
-        activeTaskStartTime = Date()
+        startTask(id: pausedID)
         
         // Clear the last paused ID to prevent re-triggering
         lastPausedTaskID = nil
+    }
+
+    func resumePausedTask() {
+        guard activeTask == nil else { return }
+        restartLastPausedTask(trigger: "HTTP API")
     }
 
     /// Clear the last paused task ID without affecting the currently active task

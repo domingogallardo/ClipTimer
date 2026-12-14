@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8173CF0C77B94787AA845029 /* AutomationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8173CF0C77B94787AA84502A /* AutomationTests.swift */; };
 		A93FC91E2E828DB000543CB9 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = A93FC91D2E828DB000543CB9 /* README.md */; };
 		A99A50672DE0C8E900AAED02 /* .gitignore in Resources */ = {isa = PBXBuildFile; fileRef = A99A50662DE0C8DF00AAED02 /* .gitignore */; };
 		A99C9ACA2E16CB3C00B0B126 /* TaskStoreFormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A99C9AC62E16CB3C00B0B126 /* TaskStoreFormattingTests.swift */; };
@@ -29,6 +30,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		8173CF0C77B94787AA84502A /* AutomationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationTests.swift; sourceTree = "<group>"; };
 		A93FC91D2E828DB000543CB9 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		A99A50562DDF3D7300AAED02 /* ClipTimer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClipTimer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A99A50662DE0C8DF00AAED02 /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
@@ -106,6 +108,7 @@
 			isa = PBXGroup;
 			children = (
 				A9DF703B2E4B217B00465749 /* TaskStoreClipboardTests.swift */,
+				8173CF0C77B94787AA84502A /* AutomationTests.swift */,
 				A99C9AC52E16CB3C00B0B126 /* TaskStoreBasicTests.swift */,
 				A99C9AC62E16CB3C00B0B126 /* TaskStoreFormattingTests.swift */,
 				A99C9AC72E16CB3C00B0B126 /* TaskStorePersistenceTests.swift */,
@@ -235,6 +238,7 @@
 				A99C9ACA2E16CB3C00B0B126 /* TaskStoreFormattingTests.swift in Sources */,
 				A99C9ACB2E16CB3C00B0B126 /* TaskStoreBasicTests.swift in Sources */,
 				A9DF703C2E4B217B00465749 /* TaskStoreClipboardTests.swift in Sources */,
+				8173CF0C77B94787AA845029 /* AutomationTests.swift in Sources */,
 				A99C9ACC2E16CB3C00B0B126 /* TaskStorePersistenceTests.swift in Sources */,
 				A99C9ACD2E16CB3C00B0B126 /* TaskStoreTimerTests.swift in Sources */,
 				A99C9ACE2E16CB3C00B0B126 /* TaskStoreUITests.swift in Sources */,
